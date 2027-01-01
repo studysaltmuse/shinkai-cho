@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04121f">
+<meta name="color-scheme" content="dark">
+<title>深海帖（Shinkai-chō）— 潜って生き物を集める帖</title>
+<meta name="description" content="水深0mからマリアナ海溝まで潜り、水圧と光と水温を読みながら深海の生き物を図鑑に集める帖。注文8件、今日の深海、位つき。">
+<style>
+:root{
+  --abyss:#04121f; --deep:#0a2e44; --panel:#0b2436; --line:#1d435c;
+  --foam:#eaf6f8; --muted:#a8c8d4; --glow:#7fe7d2; --lantern:#ffb454; --danger:#ff8a7a;
+  --r-s:8px; --r-m:12px; --r-l:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:linear-gradient(180deg,#0d3a56 0%,#082a42 30%,#04121f 78%);color:var(--foam);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;line-height:1.65;min-height:100vh}
+.skip{position:absolute;left:-9999px;top:0;background:var(--glow);color:#04222b;padding:12px 16px;z-index:20}
+.skip:focus{left:8px;top:8px;min-height:48px}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 16px 96px}
+header h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(28px,5vw,40px);margin:8px 0 4px;letter-spacing:.08em}
+header h1 .en{font-size:13px;letter-spacing:.28em;color:var(--glow);display:block;font-family:system-ui,sans-serif;margin-top:4px}
+.lede{color:var(--muted);max-width:42em;margin:0 0 20px}
+.layout{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:start}
+@media (max-width:720px){.layout{grid-template-columns:1fr}}
+/* depth column: the one bold element */
+.column{position:sticky;top:16px;background:linear-gradient(180deg,#155e83,#0a2e44 34%,#020a13);
+  border:1px solid var(--line);border-radius:var(--r-l);height:min(72vh,620px);min-height:380px;overflow:hidden}
+@media (max-width:720px){.column{position:relative;height:300px;min-height:260px}}
+.zone-label{position:absolute;left:10px;font-size:12px;color:#cfe9f2;text-shadow:0 1px 3px #000;letter-spacing:.12em}
+.depth-mark{position:absolute;right:8px;font-size:11px;color:#b9d8e4;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+.sub{position:absolute;left:50%;transform:translate(-50%,-50%);font-size:30px;transition:top .5s ease;
+  filter:drop-shadow(0 0 12px rgba(127,231,210,.75));z-index:2}
+.sub::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+  border:14px solid transparent;border-top:44px solid rgba(255,180,84,.28);border-bottom:0}
+.panel{background:rgba(11,36,54,.88);border:1px solid var(--line);border-radius:var(--r-l);padding:18px;margin-bottom:16px}
+.panel h2{font-size:17px;margin:0 0 10px;letter-spacing:.06em}
+.readout{display:flex;flex-wrap:wrap;gap:10px 22px;font-variant-numeric:tabular-nums}
+.readout b{font-size:26px;color:var(--glow)}
+.readout span{display:block;font-size:12px;color:var(--muted)}
+input[type=range]{width:100%;height:48px;accent-color:var(--glow)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{min-height:48px;padding:10px 16px;border-radius:var(--r-m);border:1px solid var(--line);
+  background:#10344c;color:var(--foam);font-size:15px;cursor:pointer;transition:background .15s ease,transform .15s ease}
+button:hover{background:#174664}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+button.primary{background:var(--glow);color:#04222b;border-color:transparent;font-weight:700}
+button.primary:hover{background:#9ff0de}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.danger{border-color:#6e3a34;color:var(--danger)}
+.creatures{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.creature{text-align:left;height:auto;padding:12px;background:#0e3049}
+.creature .face{font-size:34px;display:block}
+.creature .nm{font-weight:700;display:block;margin-top:4px}
+.creature .dp{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.creature .got{color:var(--lantern);font-size:12px;font-weight:700}
+.empty{color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-m);padding:16px}
+ul.orders{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.orders li{display:flex;gap:10px;align-items:baseline;border:1px solid var(--line);border-radius:var(--r-m);padding:10px 14px}
+ul.orders .st{color:var(--lantern);white-space:nowrap}
+ul.orders .done{color:var(--muted)}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.book .cell{border:1px solid var(--line);border-radius:var(--r-m);padding:12px;background:#0a283c}
+.book .cell.locked{opacity:.5}
+.book .face{font-size:28px}
+.book p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.rank{font-size:20px;color:var(--lantern);font-weight:700}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--glow);color:#04222b;
+  padding:12px 20px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:30;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+.note{font-size:13px;color:var(--muted)}
+a{color:var(--glow)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<div class="wrap">
+<header>
+  <h1>深海帖<span class="en">SHINKAI-CHO — DIVE AND COLLECT</span></h1>
+  <p class="lede">潜水艇で水深0mからマリアナ海溝まで潜り、その深さに住む生き物を見つけて図鑑に集める帖。水圧・光・水温を読み、注文をこなすと、もっと深く潜れるようになります。</p>
+</header>
+<div class="layout">
+  <div class="column" id="column" aria-hidden="true"><div class="sub" id="sub">🛟</div></div>
+  <main id="main">
+    <section class="panel" aria-labelledby="diveH">
+      <h2 id="diveH">潜る</h2>
+      <div class="readout" aria-live="polite">
+        <div><span>水深</span><b id="rDepth">0</b> m</div>
+        <div><span>層</span><b id="rZone" style="font-size:19px">表層</b></div>
+        <div><span>水圧</span><b id="rPress">1.0</b> 気圧</div>
+        <div><span>光</span><b id="rLight">100</b> %</div>
+        <div><span>水温（目安）</span><b id="rTemp">22</b> ℃</div>
+      </div>
+      <label for="depthRange" class="note">深度を変える（対数スケール）。潜れる上限は <b id="rMax">1,000</b>m、注文をこなすと伸びます。</label>
+      <input type="range" id="depthRange" min="0" max="1000" value="0" step="1" aria-describedby="rDepth">
+      <div class="btnrow" id="presets"></div>
+      <p class="note" id="zoneNote"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="hereH">
+      <h2 id="hereH">この深さの生き物</h2>
+      <div class="creatures" id="here"></div>
+      <p class="note">生き物を押すと図鑑に登録されます。同じ深さでも、層が変わると顔ぶれが変わります。</p>
+    </section>
+
+    <section class="panel" aria-labelledby="todayH">
+      <h2 id="todayH">今日の深海</h2>
+      <p id="todayText"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="ordersH">
+      <h2 id="ordersH">注文 <span class="note">（こなすと潜水上限が伸び、星が付きます）</span></h2>
+      <ul class="orders" id="orders"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="bookH">
+      <h2 id="bookH">図鑑 <span class="note" id="bookCount"></span></h2>
+      <p>位: <span class="rank" id="rank"></span> <span class="note" id="rankNext"></span></p>
+      <div class="book" id="book"></div>
+      <div class="btnrow" style="margin-top:14px">
+        <button type="button" id="copyBtn">記録をコピー</button>
+        <button type="button" class="danger" id="resetBtn">記録を消す</button>
+      </div>
+      <p class="note">記録はこのブラウザに自動保存されます。深さの範囲は一般に知られる生息水深の目安です。</p>
+    </section>
+  </main>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* 生息水深の目安（m） */
+const CREATURES=[
+ {id:"kurage",face:"🪼",name:"ミズクラゲ",min:0,max:200,note:"傘を拍動させて漂う。光の届く表層の住人。"},
+ {id:"manbo",face:"🐡",name:"マンボウ",min:0,max:400,note:"横倒しに浮かんで日光浴をする姿が知られる。"},
+ {id:"umigame",face:"🐢",name:"アカウミガメ",min:0,max:200,note:"産卵の浜へ何千kmも泳いで帰る。"},
+ {id:"jinbe",face:"🦈",name:"ジンベエザメ",min:0,max:1000,note:"世界最大の魚。プランクトンを濾して食べる。"},
+ {id:"penguin",face:"🐧",name:"コウテイペンギン",min:0,max:500,note:"500m以上潜る記録がある海鳥。"},
+ {id:"maguro",face:"🐟",name:"クロマグロ",min:0,max:1000,note:"体温を保ち、速く泳ぎ続ける回遊魚。"},
+ {id:"shira",face:"🐠",name:"シーラカンス",min:150,max:700,note:"「生きた化石」。岩陰でゆっくり泳ぐ。"},
+ {id:"ryugu",face:"🎏",name:"リュウグウノツカイ",min:200,max:1000,note:"銀色のリボンのような体。地震の前兆と噂される。"},
+ {id:"rabuka",face:"🦈",name:"ラブカ",min:120,max:1280,note:"三叉の歯が並ぶ、古代のサメの姿を残す魚。"},
+ {id:"mendako",face:"🐙",name:"メンダコ",min:400,max:7000,note:"耳のようなヒレで泳ぐ、深海のタコ。"},
+ {id:"daiouika",face:"🦑",name:"ダイオウイカ",min:300,max:1000,note:"全長10mを超える。マッコウクジラと戦う。"},
+ {id:"demenigisu",face:"👁️",name:"デメニギス",min:600,max:800,note:"透明な頭の中に筒状の目が入っている。"},
+ {id:"koumori",face:"🐙",name:"コウモリダコ",min:600,max:900,note:"タコでもイカでもない、太古の生き残り。"},
+ {id:"mitsukuri",face:"🦈",name:"ミツクリザメ",min:270,max:1300,note:"顎を飛び出させて獲物を捕らえる「ゴブリンシャーク」。"},
+ {id:"gusokumushi",face:"🪳",name:"ダイオウグソクムシ",min:170,max:2140,note:"深海の掃除屋。何年も絶食できるという。"},
+ {id:"chouchin",face:"🎣",name:"チョウチンアンコウ",min:1000,max:4000,note:"頭の提灯を光らせて獲物をおびき寄せる。"},
+ {id:"fukurounagi",face:"🪱",name:"フクロウナギ",min:500,max:3000,note:"大きな口を袋のように広げて泳ぐ。"},
+ {id:"tubeworm",face:"🌋",name:"チューブワーム",min:2000,max:3000,note:"熱水噴出孔の周りに群生し、硫黄で生きる。"},
+ {id:"yokoebi",face:"🦐",name:"カイコウオオソコエビ",min:6000,max:11000,note:"マリアナ海溝の底でも見つかるヨコエビ。"},
+ {id:"kusauo",face:"🐟",name:"シンカイクサウオ",min:6000,max:8200,note:"魚が住める限界に近い深さで見つかった。"}
+];
+const ZONES=[
+ {max:200,name:"表層（有光層）",note:"太陽光が届き、植物プランクトンが光合成する層。"},
+ {max:1000,name:"薄明層（中深層）",note:"光は青い薄明かりだけ。多くの生き物が夜に表層へ上がる。"},
+ {max:4000,name:"暗黒層（漸深層）",note:"太陽光はゼロ。光る生き物と、降ってくる雪（マリンスノー）の世界。"},
+ {max:6000,name:"深海層（深海底層）",note:"水温は1〜2℃、水圧は数百気圧。海底平原が広がる。"},
+ {max:11000,name:"超深海層（海溝）",note:"海溝の底。ここまで来ると水圧は1000気圧を超える。"}
+];
+const ORDERS=[
+ {id:"o1",text:"表層（200m以内）で3種見つける",test:s=>countIn(s,0,200)>=3,unlock:1000},
+ {id:"o2",text:"薄明層（200〜1000m）で3種見つける",test:s=>countIn(s,200,1000)>=3,unlock:3000},
+ {id:"o3",text:"チョウチンアンコウを見つける",test:s=>!!s.got.chouchin,unlock:3000},
+ {id:"o4",text:"1000mより深くで2種見つける",test:s=>countIn(s,1000,11000)>=2,unlock:6000},
+ {id:"o5",text:"図鑑に12種集める",test:s=>Object.keys(s.got).length>=12,unlock:6000},
+ {id:"o6",text:"4000mより深くへ潜る",test:s=>s.deepest>=4000,unlock:11000},
+ {id:"o7",text:"超深海層（6000m以深）で1種見つける",test:s=>countIn(s,6000,11000)>=1,unlock:11000},
+ {id:"o8",text:"図鑑を全20種そろえる",test:s=>Object.keys(s.got).length>=20,unlock:11000}
+];
+const RANKS=[[0,"見習い潜水士"],[4,"沿岸の観察者"],[8,"薄明層の常連"],[12,"暗黒層の案内人"],[16,"深海の記録係"],[20,"マリアナの主"]];
+function countIn(s,lo,hi){return CREATURES.filter(c=>s.got[c.id]&&c.max>lo&&c.min<hi).length}
+function zoneOf(d){return ZONES.find(z=>d<=z.max)||ZONES[ZONES.length-1]}
+function pressure(d){return 1+d/10}
+function light(d){return Math.max(0,Math.round(100*Math.exp(-d/60)))}
+function temp(d){return Math.max(1,Math.round(22*Math.exp(-d/700)+1))}
+const KEY="shinkai-cho-v1";
+let state={got:{},done:{},deepest:0,maxDepth:1000,depth:0,todayDone:""};
+try{
+  const raw=localStorage.getItem(KEY);
+  if(raw){const p=JSON.parse(raw);
+    if(p&&typeof p==="object"){
+      if(p.got&&typeof p.got==="object")for(const c of CREATURES)if(p.got[c.id])state.got[c.id]=1;
+      if(p.done&&typeof p.done==="object")for(const o of ORDERS)if(p.done[o.id])state.done[o.id]=1;
+      if(Number.isFinite(p.deepest))state.deepest=Math.min(11000,Math.max(0,p.deepest));
+      if(Number.isFinite(p.maxDepth))state.maxDepth=Math.min(11000,Math.max(1000,p.maxDepth));
+      if(Number.isFinite(p.depth))state.depth=Math.min(state.maxDepth,Math.max(0,p.depth));
+      if(typeof p.todayDone==="string")state.todayDone=p.todayDone;
+    }}
+}catch(e){}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}
+  catch(e){toast("保存に失敗しました（ブラウザの空き容量を確認してください）")}
+}
+const $=id=>document.getElementById(id);
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600)}
+/* 対数スケール: slider 0..1000 -> depth 0..11000 */
+function sliderToDepth(v){return Math.round(Math.exp(v/1000*Math.log(11001))-1)}
+function depthToSlider(d){return Math.round(Math.log(d+1)/Math.log(11001)*1000)}
+function fmt(n){return n.toLocaleString("ja-JP")}
+/* depth column marks */
+(function(){
+  const col=$("column");
+  ZONES.forEach((z,i)=>{
+    const top=(i===0?0:ZONES[i-1].max);
+    const el=document.createElement("div");el.className="zone-label";
+    el.style.top="calc("+(depthToSlider(top)/10)+"% + 6px)";el.textContent=z.name.split("（")[0];col.appendChild(el);
+  });
+  [0,200,1000,4000,6000,11000].forEach(d=>{
+    const el=document.createElement("div");el.className="depth-mark";
+    el.style.top="calc("+(depthToSlider(d)/10)+"% + 4px)";el.textContent=fmt(d)+"m";col.appendChild(el);
+  });
+})();
+const PRESETS=[0,100,500,1000,3000,6000,10935];
+function renderPresets(){
+  const row=$("presets");row.innerHTML="";
+  for(const d of PRESETS){
+    const b=document.createElement("button");b.type="button";
+    b.textContent=d===10935?"海溝の底 10,935m":fmt(d)+"m";
+    b.disabled=d>state.maxDepth;
+    if(b.disabled)b.title="注文をこなすと潜れるようになります";
+    b.addEventListener("click",()=>setDepth(d));
+    row.appendChild(b);
+  }
+}
+function setDepth(d){
+  state.depth=Math.min(state.maxDepth,Math.max(0,Math.round(d)));
+  if(state.depth>state.deepest)state.deepest=state.depth;
+  $("depthRange").value=depthToSlider(state.depth);
+  checkOrders();save();render();
+}
+$("depthRange").addEventListener("input",e=>{
+  let d=sliderToDepth(+e.target.value);
+  if(d>state.maxDepth){d=state.maxDepth;e.target.value=depthToSlider(d);
+    toast("いま潜れるのは "+fmt(state.maxDepth)+"m まで。注文をこなすと伸びます")}
+  state.depth=d;if(d>state.deepest)state.deepest=d;
+  checkOrders();save();render();
+});
+function todayCreature(){
+  const now=new Date();
+  const seed=now.getFullYear()*372+(now.getMonth()+1)*31+now.getDate();
+  return CREATURES[seed%CREATURES.length];
+}
+function checkOrders(){
+  for(const o of ORDERS){
+    if(!state.done[o.id]&&o.test(state)){
+      state.done[o.id]=1;
+      if(o.unlock>state.maxDepth){state.maxDepth=o.unlock;
+        toast("注文達成！ 潜れる上限が "+fmt(o.unlock)+"m に伸びました")}
+      else toast("注文達成: "+o.text);
+    }
+  }
+}
+function collect(c){
+  if(!state.got[c.id]){
+    state.got[c.id]=1;
+    toast(c.name+" を図鑑に登録しました（"+Object.keys(state.got).length+"/20）");
+    const t=todayCreature();
+    if(c.id===t.id)state.todayDone=new Date().toDateString();
+    checkOrders();save();render();
+  }else toast(c.name+" は登録済みです");
+}
+function render(){
+  const d=state.depth,z=zoneOf(d);
+  $("rDepth").textContent=fmt(d);
+  $("rZone").textContent=z.name;
+  $("rPress").textContent=pressure(d).toFixed(1);
+  $("rLight").textContent=light(d);
+  $("rTemp").textContent=temp(d);
+  $("rMax").textContent=fmt(state.maxDepth);
+  $("zoneNote").textContent=z.note+"（最深記録 "+fmt(state.deepest)+"m）";
+  $("sub").style.top=(depthToSlider(d)/10)+"%";
+  renderPresets();
+  const here=CREATURES.filter(c=>d>=c.min&&d<=c.max);
+  const box=$("here");box.innerHTML="";
+  if(!here.length)box.innerHTML='<div class="empty">この深さでは生き物が見当たりません。少し上か下へ移動してみてください。</div>';
+  for(const c of here){
+    const b=document.createElement("button");b.type="button";b.className="creature";
+    b.setAttribute("aria-label",c.name+"（"+fmt(c.min)+"〜"+fmt(c.max)+"m）"+(state.got[c.id]?" 登録済み":" を図鑑に登録"));
+    b.innerHTML='<span class="face" aria-hidden="true">'+c.face+'</span><span class="nm">'+c.name+'</span>'+
+      '<span class="dp">'+fmt(c.min)+"〜"+fmt(c.max)+'m</span>'+
+      (state.got[c.id]?'<span class="got">★ 登録済み</span>':'<span class="dp">押して登録</span>');
+    b.addEventListener("click",()=>collect(c));
+    box.appendChild(b);
+  }
+  const t=todayCreature();
+  const doneToday=state.todayDone===new Date().toDateString();
+  $("todayText").innerHTML="今日の目標は <b>"+t.face+" "+t.name+"</b>（"+fmt(t.min)+"〜"+fmt(t.max)+"m）。"+
+    (doneToday?"<b style='color:var(--lantern)'>達成済みです。</b>":
+     t.min>state.maxDepth?"まだ潜れない深さにいます。注文をこなして上限を伸ばしましょう。":"その深さへ潜って見つけましょう。");
+  const ol=$("orders");ol.innerHTML="";
+  for(const o of ORDERS){
+    const li=document.createElement("li");
+    li.innerHTML='<span class="st" aria-hidden="true">'+(state.done[o.id]?"★":"☆")+'</span>'+
+      '<span class="'+(state.done[o.id]?"done":"")+'">'+o.text+
+      (state.done[o.id]?"（達成）":"")+'</span>';
+    ol.appendChild(li);
+  }
+  const n=Object.keys(state.got).length;
+  $("bookCount").textContent="（"+n+"/20種）";
+  let rank=RANKS[0],next=null;
+  for(const r of RANKS){if(n>=r[0])rank=r;else{next=r;break}}
+  $("rank").textContent=rank[1];
+  $("rankNext").textContent=next?"（あと "+(next[0]-n)+" 種で「"+next[1]+"」）":"（最高位です）";
+  const book=$("book");book.innerHTML="";
+  for(const c of CREATURES){
+    const div=document.createElement("div");
+    div.className="cell"+(state.got[c.id]?"":" locked");
+    div.innerHTML=state.got[c.id]
+      ?'<span class="face" aria-hidden="true">'+c.face+'</span><b>'+c.name+'</b><p>'+fmt(c.min)+"〜"+fmt(c.max)+"m</p><p>"+c.note+"</p>"
+      :'<span class="face" aria-hidden="true">？</span><b>未発見</b><p>'+fmt(c.min)+"〜"+fmt(c.max)+"m のどこか</p>";
+    book.appendChild(div);
+  }
+}
+$("copyBtn").addEventListener("click",async()=>{
+  const n=Object.keys(state.got).length;
+  const stars=Object.keys(state.done).length;
+  const text="深海帖の記録: 図鑑 "+n+"/20種、最深 "+fmt(state.deepest)+"m、注文 ★"+stars+"/8\nhttps://studysaltmuse.github.io/shinkai-cho/";
+  try{await navigator.clipboard.writeText(text);toast("記録をコピーしました")}
+  catch(e){toast("コピーに失敗しました")}
+});
+let resetArmed=false,resetTimer=null;
+$("resetBtn").addEventListener("click",e=>{
+  if(!resetArmed){resetArmed=true;e.target.textContent="本当に消す（もう一度押す）";
+    resetTimer=setTimeout(()=>{resetArmed=false;e.target.textContent="記録を消す"},4000);return}
+  clearTimeout(resetTimer);resetArmed=false;e.target.textContent="記録を消す";
+  state={got:{},done:{},deepest:0,maxDepth:1000,depth:0,todayDone:""};
+  $("depthRange").value=0;save();render();toast("記録を消しました");
+});
+$("depthRange").value=depthToSlider(state.depth);
+render();
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
