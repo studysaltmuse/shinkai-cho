@@ -74,6 +74,13 @@ ul.orders .done{color:var(--muted)}
 .toast.show{opacity:1}
 .note{font-size:13px;color:var(--muted)}
 a{color:var(--glow)}
+.lampbox{background:#01060c;border:1px solid var(--line);border-radius:var(--r-m);min-height:120px;
+  display:flex;align-items:center;justify-content:center;gap:14px;padding:16px}
+.lamp{width:26px;height:26px;border-radius:50%;background:#12303f;border:1px solid var(--line);
+  transition:background .12s ease,box-shadow .12s ease}
+.lamp.on{background:var(--glow);box-shadow:0 0 22px 6px rgba(127,231,210,.65)}
+.lamp.long{width:52px;border-radius:999px}
+.siglog{font-size:20px;letter-spacing:.3em;min-height:1.6em;color:var(--glow)}
 </style>
 </head>
 <body>
@@ -115,6 +122,19 @@ a{color:var(--glow)}
     <section class="panel" aria-labelledby="ordersH">
       <h2 id="ordersH">注文 <span class="note">（こなすと潜水上限が伸び、星が付きます）</span></h2>
       <ul class="orders" id="orders"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="signalH">
+      <h2 id="signalH">発光の合図 <span class="note">（暗黒層の稽古）</span></h2>
+      <p class="note">光らない海では、生き物は光の長短で合図を送ります。「合図を見る」で短い光（●）と長い光（●●）の並びを覚え、同じ順に「短く光る」「長く光る」で返してください。段が上がるほど並びが長くなります。</p>
+      <div class="lampbox" aria-hidden="true"><div class="lamp" id="lamp"></div></div>
+      <p class="siglog" id="sigLog" aria-live="polite"></p>
+      <div class="btnrow">
+        <button type="button" class="primary" id="sigStart">合図を見る</button>
+        <button type="button" id="sigShort" disabled>短く光る</button>
+        <button type="button" id="sigLong" disabled>長く光る</button>
+      </div>
+      <p class="note" id="sigStat"></p>
     </section>
 
     <section class="panel" aria-labelledby="bookH">
@@ -175,23 +195,35 @@ const ORDERS=[
  {id:"o8",text:"図鑑を全20種そろえる",test:s=>Object.keys(s.got).length>=20,unlock:11000}
 ];
 const RANKS=[[0,"見習い潜水士"],[4,"沿岸の観察者"],[8,"薄明層の常連"],[12,"暗黒層の案内人"],[16,"深海の記録係"],[20,"マリアナの主"]];
-function countIn(s,lo,hi){return CREATURES.filter(c=>s.got[c.id]&&c.max>lo&&c.min<hi).length}
+function countIn(s,lo,hi){return CREATURES.filter(c=>{
+  const g=s.got[c.id]; if(!g)return false;
+  if(typeof g==="object"&&Number.isFinite(g.d))return g.d>lo&&g.d<=hi||lo===0&&g.d<=hi;
+  return c.max>lo&&c.min<hi; /* 旧記録は生息域の重なりで数える */
+}).length}
 function zoneOf(d){return ZONES.find(z=>d<=z.max)||ZONES[ZONES.length-1]}
 function pressure(d){return 1+d/10}
 function light(d){return Math.max(0,Math.round(100*Math.exp(-d/60)))}
 function temp(d){return Math.max(1,Math.round(22*Math.exp(-d/700)+1))}
 const KEY="shinkai-cho-v1";
-let state={got:{},done:{},deepest:0,maxDepth:1000,depth:0,todayDone:""};
+let state={got:{},done:{},deepest:0,maxDepth:1000,depth:0,todayDone:"",sigBest:0,sigWins:0};
 try{
   const raw=localStorage.getItem(KEY);
   if(raw){const p=JSON.parse(raw);
     if(p&&typeof p==="object"){
-      if(p.got&&typeof p.got==="object")for(const c of CREATURES)if(p.got[c.id])state.got[c.id]=1;
+      if(p.got&&typeof p.got==="object")for(const c of CREATURES){
+        const g=p.got[c.id];
+        if(g&&typeof g==="object"&&Number.isFinite(g.d))
+          state.got[c.id]={d:Math.min(11000,Math.max(0,Math.round(g.d))),
+            date:typeof g.date==="string"?g.date.slice(0,10):""};
+        else if(g)state.got[c.id]=1;
+      }
       if(p.done&&typeof p.done==="object")for(const o of ORDERS)if(p.done[o.id])state.done[o.id]=1;
       if(Number.isFinite(p.deepest))state.deepest=Math.min(11000,Math.max(0,p.deepest));
       if(Number.isFinite(p.maxDepth))state.maxDepth=Math.min(11000,Math.max(1000,p.maxDepth));
       if(Number.isFinite(p.depth))state.depth=Math.min(state.maxDepth,Math.max(0,p.depth));
       if(typeof p.todayDone==="string")state.todayDone=p.todayDone;
+      if(Number.isFinite(p.sigBest))state.sigBest=Math.min(8,Math.max(0,Math.round(p.sigBest)));
+      if(Number.isFinite(p.sigWins))state.sigWins=Math.max(0,Math.round(p.sigWins));
     }}
 }catch(e){}
 function save(){
@@ -237,10 +269,13 @@ function setDepth(d){
   $("depthRange").value=depthToSlider(state.depth);
   checkOrders();save();render();
 }
+let maxToastShown=false;
 $("depthRange").addEventListener("input",e=>{
   let d=sliderToDepth(+e.target.value);
   if(d>state.maxDepth){d=state.maxDepth;e.target.value=depthToSlider(d);
-    toast("いま潜れるのは "+fmt(state.maxDepth)+"m まで。注文をこなすと伸びます")}
+    if(!maxToastShown){maxToastShown=true;
+      toast("いま潜れるのは "+fmt(state.maxDepth)+"m まで。注文をこなすと伸びます")}}
+  else maxToastShown=false;
   state.depth=d;if(d>state.deepest)state.deepest=d;
   checkOrders();save();render();
 });
@@ -260,12 +295,17 @@ function checkOrders(){
   }
 }
 function collect(c){
+  const t=todayCreature();
+  const isToday=c.id===t.id&&state.todayDone!==new Date().toDateString();
   if(!state.got[c.id]){
-    state.got[c.id]=1;
+    state.got[c.id]={d:state.depth,date:new Date().toISOString().slice(0,10)};
     toast(c.name+" を図鑑に登録しました（"+Object.keys(state.got).length+"/20）");
-    const t=todayCreature();
-    if(c.id===t.id)state.todayDone=new Date().toDateString();
+    if(isToday)state.todayDone=new Date().toDateString();
     checkOrders();save();render();
+  }else if(isToday){
+    state.todayDone=new Date().toDateString();
+    toast("今日の目標 "+c.name+" を確認しました。達成です");
+    save();render();
   }else toast(c.name+" は登録済みです");
 }
 function render(){
@@ -295,7 +335,8 @@ function render(){
   const doneToday=state.todayDone===new Date().toDateString();
   $("todayText").innerHTML="今日の目標は <b>"+t.face+" "+t.name+"</b>（"+fmt(t.min)+"〜"+fmt(t.max)+"m）。"+
     (doneToday?"<b style='color:var(--lantern)'>達成済みです。</b>":
-     t.min>state.maxDepth?"まだ潜れない深さにいます。注文をこなして上限を伸ばしましょう。":"その深さへ潜って見つけましょう。");
+     t.min>state.maxDepth?"まだ潜れない深さにいます。注文をこなして上限を伸ばしましょう。":
+     state.got[t.id]?"すでに図鑑にいます。その深さへ潜って、もう一度押して確認しましょう。":"その深さへ潜って見つけましょう。");
   const ol=$("orders");ol.innerHTML="";
   for(const o of ORDERS){
     const li=document.createElement("li");
@@ -315,11 +356,70 @@ function render(){
     const div=document.createElement("div");
     div.className="cell"+(state.got[c.id]?"":" locked");
     div.innerHTML=state.got[c.id]
-      ?'<span class="face" aria-hidden="true">'+c.face+'</span><b>'+c.name+'</b><p>'+fmt(c.min)+"〜"+fmt(c.max)+"m</p><p>"+c.note+"</p>"
+      ?'<span class="face" aria-hidden="true">'+c.face+'</span><b>'+c.name+'</b><p>'+fmt(c.min)+"〜"+fmt(c.max)+"m</p>"+
+        (typeof state.got[c.id]==="object"?"<p>発見: "+fmt(state.got[c.id].d)+"m"+(state.got[c.id].date?"（"+state.got[c.id].date+"）":"")+"</p>":"")+
+        "<p>"+c.note+"</p>"
       :'<span class="face" aria-hidden="true">？</span><b>未発見</b><p>'+fmt(c.min)+"〜"+fmt(c.max)+"m のどこか</p>";
     book.appendChild(div);
   }
 }
+/* 発光の合図: 短(0)/長(1)の並びを覚えて返す */
+let sig={level:1,pattern:[],input:[],playing:false,answering:false};
+function sigStat(){
+  $("sigStat").textContent="いま "+sig.level+" 段（合図 "+(sig.level+2)+" つ）／最高到達 "+
+    (state.sigBest?state.sigBest+" 段":"まだなし")+"／通算成功 "+state.sigWins+" 回";
+}
+function flashLamp(long,ms){
+  return new Promise(res=>{
+    const lamp=$("lamp");
+    lamp.className="lamp on"+(long?" long":"");
+    setTimeout(()=>{lamp.className="lamp";setTimeout(res,180)},ms);
+  });
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function playSignal(){
+  if(sig.playing)return;
+  sig.playing=true;sig.answering=false;sig.input=[];
+  sig.pattern=Array.from({length:sig.level+2},()=>Math.random()<0.5?0:1);
+  $("sigStart").disabled=true;$("sigShort").disabled=true;$("sigLong").disabled=true;
+  $("sigLog").textContent="合図を送っています…";
+  await sleep(500);
+  for(const bit of sig.pattern)await flashLamp(bit===1,bit===1?750:280);
+  sig.playing=false;sig.answering=true;
+  $("sigLog").textContent="同じ順に返してください（0/"+sig.pattern.length+"）";
+  $("sigShort").disabled=false;$("sigLong").disabled=false;
+}
+async function answerSignal(bit){
+  if(!sig.answering||sig.playing)return;
+  sig.input.push(bit);
+  const i=sig.input.length-1;
+  $("sigShort").disabled=true;$("sigLong").disabled=true;
+  await flashLamp(bit===1,bit===1?750:280);
+  if(sig.input[i]!==sig.pattern[i]){
+    sig.answering=false;
+    $("sigLog").textContent="合図が違いました。正解は "+
+      sig.pattern.map(b=>b?"長":"短").join("・")+" でした。";
+    sig.level=1;$("sigStart").disabled=false;$("sigStart").textContent="もう一度見る";
+    sigStat();return;
+  }
+  if(sig.input.length===sig.pattern.length){
+    sig.answering=false;state.sigWins++;
+    if(sig.level>state.sigBest)state.sigBest=sig.level;
+    const cleared=sig.level;
+    sig.level=Math.min(8,sig.level+1);
+    $("sigLog").textContent=cleared>=8?"八段の合図を返し切りました。暗黒層の主です。"
+      :cleared+" 段成功。次は "+sig.level+" 段です。";
+    $("sigStart").disabled=false;$("sigStart").textContent="次の合図を見る";
+    save();sigStat();return;
+  }
+  $("sigLog").textContent="その調子（"+sig.input.length+"/"+sig.pattern.length+"）";
+  $("sigShort").disabled=false;$("sigLong").disabled=false;
+}
+$("sigStart").addEventListener("click",playSignal);
+$("sigShort").addEventListener("click",()=>answerSignal(0));
+$("sigLong").addEventListener("click",()=>answerSignal(1));
+sigStat();
+
 $("copyBtn").addEventListener("click",async()=>{
   const n=Object.keys(state.got).length;
   const stars=Object.keys(state.done).length;
@@ -332,7 +432,7 @@ $("resetBtn").addEventListener("click",e=>{
   if(!resetArmed){resetArmed=true;e.target.textContent="本当に消す（もう一度押す）";
     resetTimer=setTimeout(()=>{resetArmed=false;e.target.textContent="記録を消す"},4000);return}
   clearTimeout(resetTimer);resetArmed=false;e.target.textContent="記録を消す";
-  state={got:{},done:{},deepest:0,maxDepth:1000,depth:0,todayDone:""};
+  state={got:{},done:{},deepest:0,maxDepth:1000,depth:0,todayDone:"",sigBest:0,sigWins:0};sig.level=1;sigStat();
   $("depthRange").value=0;save();render();toast("記録を消しました");
 });
 $("depthRange").value=depthToSlider(state.depth);
